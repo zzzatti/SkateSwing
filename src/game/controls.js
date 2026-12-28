@@ -10,7 +10,8 @@ const shortcuts = {
   [MAP_KEY]:'map'
 }
 const actions = {
-  KeyE:'grip', Space:'jump', KeyQ:'dive', ControlLeft:'dive', ControlRight:'dive'
+  KeyE:'grip', Space:'jump', KeyQ:'dive', ControlLeft:'dive', ControlRight:'dive',
+  KeyX:'skate', KeyZ:'trick'
 }
 const directions = new Set([
   'KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight',
@@ -57,9 +58,9 @@ export function controls(canvas, config) {
   state.haptics = !!config.haptics?.on
   state.multiplayer = !!config.multiplayer?.on
   const keys = new Set()
-  const jump = button(), grip = button(), dive = button()
+  const jump = button(), grip = button(), dive = button(), skate = button(), trick = button()
   let gripWins = false
-  const held = {jump, grip, dive}
+  const held = {jump, grip, dive, skate, trick}
   const ui = overlay(on, state, invoke, !!config.haptics?.able)
   const pointer = pointers(on, canvas, state, held, ui, invoke, role=>config.haptics?.tap(role))
   const pad = gamepad(on, state, held, ui, invoke)
@@ -122,6 +123,8 @@ export function controls(canvas, config) {
     grip.reset()
     jump.reset()
     dive.reset()
+    skate.reset()
+    trick.reset()
     gripWins = false
     pointer.reset()
     pad.reset()
@@ -153,7 +156,9 @@ export function controls(canvas, config) {
     const y = steering ? forward - back : pointer.y + pad.y
     const length = Math.max(1, Math.hypot(x,y))
     const jumped = jump.value, gripped = grip.value, diving = dive.value
+    const skated = skate.value, tricked = trick.value
     const swing = grip.tick(), plunge = dive.tick()
+    const board = skate.tick(), doingTrick = trick.tick()
     // Overlap is normal when exchanging Q for E at the bottom of a
     // dive. Honour the new press before the previous finger lifts.
     if (swing && !gripped) gripWins = true
@@ -165,6 +170,8 @@ export function controls(canvas, config) {
       jump:jump.tick(), jumpDown:jump.value && !jumped,
       grip:swing, gripDown:swing && !gripped, gripUp:!swing && gripped,
       dive:plunge && !(swing && gripWins),
+      skate:board, skateDown:board&&!skated,
+      trick:doingTrick, trickDown:doingTrick&&!tricked,
       // The swing button thrown sideways: -1 left, 1 right.
       whip:pointer.whip,
       // A thumb on the swing button aims the swing with the view.

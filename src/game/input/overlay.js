@@ -20,18 +20,23 @@ function markup(options) {
           <span>${key('E')} Hold to swing</span>
           <span>${key('Space')} Jump</span>
           <span>${key('Q')} Dive</span>
+          <span>${key('X')} Skate</span>
+          <span>${key('Z')} Trick / grab</span>
           <span class="roomy">${key('F')} Face checkpoint</span>
           <span class="menu-key">${key('Esc')} Menu</span>
         </div>
         <div class="gamepad">
           <span>${key('A')} Jump</span>
           <span>${key('RT')} Hold to swing</span>
+          <span>${key('X')} Skate</span>
+          <span>${key('LS')} Trick / grab</span>
           <span class="menu-key">${key('Menu')} <i>for</i> Restart</span>
         </div>
       </div>
       <div class="pad">
         <div class="stick" aria-hidden="true">${ring}<i></i></div>
         ${touch('jump','Jump')}${touch('dive','Dive')}${touch('grip','Hold and drag to swing')}
+        ${touch('skate','Deploy or stow skateboard')}${touch('trick','Trick or grab while holding')}
       </div>
       <output></output>
     </div>

@@ -15,7 +15,9 @@ function setupPad({ actuator = true, reject = false, device = 'gamepad' } = {}) 
   const held = {
     jump: { set() {} },
     grip: { set() {} },
-    dive: { set() {} }
+    dive: { set() {} },
+    skate: { set() {} },
+    trick: { set() {} }
   }
   const prevWin = globalThis.window
   const prevNav = globalThis.navigator

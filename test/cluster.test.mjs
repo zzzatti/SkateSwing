@@ -7,7 +7,9 @@ import {haptics,PULSE} from '../src/game/input/haptics.js'
 const grip = {role:'grip',x:302,y:674,r:46}
 const jump = {role:'jump',x:333,y:588,r:31}
 const dive = {role:'dive',x:256,y:754,r:31}
-const buttons = [jump,dive,grip]
+const skate = {role:'skate',x:186,y:638,r:28}
+const trick = {role:'trick',x:186,y:570,r:28}
+const buttons = [jump,dive,grip,skate,trick]
 
 test('a thumb lands on the nearest button, well outside its drawn edge', () => {
   for (const b of buttons) {
@@ -27,7 +29,7 @@ test('a thumb lands on the nearest button, well outside its drawn edge', () => {
   assert.equal(land(buttons,(grip.x+jump.x)/2-3,(grip.y+jump.y)/2+9),grip)
   // The open screen is no button.
   assert.equal(land(buttons,120,300),null)
-  assert.equal(land(buttons,195,674),null)
+  assert.equal(land(buttons,195,300),null)
   assert.equal(land([],302,674),null)
 })
 

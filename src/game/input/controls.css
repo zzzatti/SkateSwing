@@ -190,6 +190,12 @@
 .ink-controls [data-hold="jump"],.ink-controls [data-hold="dive"] {width:calc(62px*var(--u));height:calc(62px*var(--u))}
 .ink-controls [data-hold="jump"] {right:calc(var(--bx) + 6px*var(--u));bottom:calc(var(--by) + 174px*var(--u))}
 .ink-controls [data-hold="dive"] {right:calc(var(--bx) + 83px*var(--u));bottom:calc(var(--by) + 8px*var(--u))}
+.ink-controls [data-hold="skate"],.ink-controls [data-hold="trick"] {
+  width:calc(56px*var(--u));
+  height:calc(56px*var(--u));
+}
+.ink-controls [data-hold="skate"] {right:calc(var(--bx) + 140px*var(--u));bottom:calc(var(--by) + 178px*var(--u))}
+.ink-controls [data-hold="trick"] {right:calc(var(--bx) + 140px*var(--u));bottom:calc(var(--by) + 246px*var(--u))}
 .ink-controls .stick {
   display:grid;
   place-items:center;

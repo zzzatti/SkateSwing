@@ -1492,6 +1492,10 @@ export function acrobat({rig,root,uniforms}) {
         overlay(held*(1-smooth(.15,.34,beat.age)),(b,w)=>spring(b,w,held),beat,v)
       }
     }
+    if(action.skate?.grab && (mode==='air' || mode==='swing')) {
+      const side=mode==='swing'&&reach ? -Math.sign(reach) : action.skate.grabSide||1
+      arm(side,-24,42,side*12,68,.4,14,-12)
+    }
     look.set(aimX,aimY,look.z,furrow)
     const pace=v.length()
     motion.set(drag,jolt,.77+.22*smooth(7,29,pace),pace)
@@ -1552,6 +1556,11 @@ export function acrobat({rig,root,uniforms}) {
         trickTurn.setFromAxisAngle(trickAxis,TAU*trickSide*smooth(0,1,trickTime/trickSpan))
         joints.hip.b.quaternion.premultiply(trickTurn)
       }
+    }
+    if(action.skate?.bodyAngle) {
+      const axis=action.skate.bodyAxis==='x' ? X : action.skate.bodyAxis==='z' ? Z : Y
+      trickTurn.setFromAxisAngle(axis,action.skate.bodyAngle)
+      joints.hip.b.quaternion.premultiply(trickTurn)
     }
     // Named for the sound of the cloth going round.
     fly.turn=trick || (mode==='air' && move!=='zip' && t<flipUntil ? 'flip' : null)

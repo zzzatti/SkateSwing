@@ -15,6 +15,7 @@ import { director } from './phases.js'
 import { figureShadows } from './shade.js'
 import { bounded } from './bounded.js'
 import { dance } from './dance.js'
+import { skateboard } from './skateboard.js'
 
 const u = value => ({value})
 
@@ -65,6 +66,8 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
   const root = new T.Group()
   root.name = 'Rook'
   root.add(asset.scene)
+  const board = skateboard()
+  root.add(board.root)
   // A person may stand a little taller or shorter: the drawn figure only.
   if (look.height) asset.scene.scale.setScalar(look.height)
   const uniforms = {
@@ -129,10 +132,11 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     player.uniforms=uniforms
     globalThis.rook=player
   }
-  function update(t,dt,speed,reset,action) {
+  function update(t,dt,speed,reset,action,skate) {
     player.action=action
     // The solvers read the motor's state through one place: see phases.js.
     action=direct(action,dt,reset)
+    action.skate=skate
     bounds.restore()
     hold.restore()
     animate(t,dt,speed,reset,action)
@@ -149,6 +153,8 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     if(hold.apply(t,dt,reset,action,feet.stunt || (groove.turned ? 'turn' : still ? 'dance' : null))) root.updateMatrixWorld(true)
     // Last, so whatever pose was drawn or held, it stays out of the walls.
     if(player.limits) bounds.apply(dt,reset,action,player.limits)
+    root.updateMatrixWorld(true)
+    board.update(root,feet,skate)
     const velocity = action?.velocity || where.set(0,0,speed).applyAxisAngle(up,root.rotation.y)
     draft.lerp(velocity,reset ? 1 : 1-Math.exp(-dt*13))
     uniforms.flow.value.copy(draft).applyAxisAngle(up,-root.rotation.y)

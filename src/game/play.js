@@ -5,6 +5,7 @@ import {createMotor} from './motor.js'
 import {createLens} from './camera.js'
 import {createFiber} from './fiber.js'
 import {createRoutes} from './routes.js'
+import {createSkate} from './skate.js'
 import {ends} from './dances.js'
 import {canyon} from '../render/canyon.js'
 
@@ -61,6 +62,7 @@ export function play(ctx,asset,first){
   let actor=build(playing,first?.asset||asset,first?.look)
   scene.add(actor.root)
   const motor=createMotor(ctx)
+  const skate=createSkate()
   ctx.actor=actor
   ctx.action=motor.action
   const lens=createLens(camera,motor,ctx)
@@ -88,7 +90,7 @@ export function play(ctx,asset,first){
     // The solids the drawn figure may not enter, as the motor sees them now.
     motor.limits.gather(p)
     actor.limits=motor.limits
-    actor.update(t,first?0:beat,motor.runSpeed,first,motor.action)
+    actor.update(t,first?0:beat,motor.runSpeed,first,motor.action,skate.state)
     if(!first&&Math.abs(p.y)<3.1&&actor.feet.contact)
       ctx.footfall?.(actor.feet,Math.min(1.,.3+motor.runSpeed*.113),t)
     fiber.step(t,first?0:beat,motor,actor,camera)
@@ -103,6 +105,7 @@ export function play(ctx,asset,first){
     twilight=+state.night
     routes.reset()
     motor.reset(position,heading,start)
+    skate.reset()
     actor.root.position.copy(motor.position).add(standoff(motor.position,motor.action,0))
     lens.reset(view)
     fiber.reset()
@@ -125,6 +128,7 @@ export function play(ctx,asset,first){
       }
     }
     motor.step(t,beat,input,lens.yaw,lens.pitch)
+    skate.step(input,motor.action,beat)
     // A thrown corner swing asks the view to come round with it.
     if(motor.action.swivel)lens.look({dx:motor.action.swivel,locked:look?.locked})
     // Climbing the face of an awning can carry the body well away

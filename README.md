@@ -12,7 +12,14 @@ An open-world, third-person rope-swinging game in a painterly Brooklyn at dusk. 
 
 ## Controls
 
-You start on top of the tallest tower. Hold **W + E** to leap and catch a line. It stays on for as long as you hold it: let go of **E** on the upswing to launch, and press it again to catch the next one. Each press catches one line: if it comes off with **E** still down, at a landing or where it can no longer hold, nothing new is cast until you let go and press again. Only a line lost in mid-dive, still falling fast, leaves a held **E** another catch. For a faster dive, sprint with **W + Shift**, jump with **Space** and hold **Q**, then switch to **E** near the rooftops and release on the upswing for height. Move into a wall to climb.
+You start on top of the tallest tower. Hold **W + E** to leap and catch a line. It stays on for as long as you hold it: let go of **E** on the upswing to launch, and press it again to catch the next one. Each press catches one line: if it comes off with **E** still down, at a landing or where it can no longer hold, nothing new is cast until you let go and press again. Only a line lost in mid-dive, still falling fast, leaves a held **E** another catch. For a faster dive, sprint with **W + Shift**, jump with **Space** and hold **Q**, then switch to **E** near the rooftops and release on the upswing for height. Move into a wall to climb. In the air, press **X** to take the skateboard
+from your back or put it away. With the board out, press **Z** with a
+direction for a kickflip, heelflip or rotation; hold **Z** without steering
+for a grab. On a standard gamepad, use **X** to deploy or stow and click the
+left stick for a trick or grab. Touch controls have separate board and trick
+buttons. The board does not change the swing: you can keep a line, release,
+or cast again while it is out. Land at speed with the board deployed to use
+the usual slide or roll.
 
 Speed builds over a chain of well-timed releases: let go early on the upswing to be thrown forward, later to be thrown up. In the air your momentum is your own: the stick only bends the flight, so use a rope zip to change direction, or to reach a roof edge ahead and spring off it. Near a building's corner, a hard turn on the line with the stick or the keys, or a flick of Swing on a touch screen, whips you round it at full speed. A turn of the view alone never trades a held line for another. Fly into a wall and you run up it on the speed you brought. Meet one at a glance with no line on, on foot or in the air below swinging speed, and you run along it instead, keeping your pace and coming down slowly: **Space** kicks off it, away and up, letting the stick go hops off, and holding the stick into the wall climbs it. Land fast and you roll it out.
 
@@ -30,6 +37,8 @@ A **camera assist** can turn the view for you, on a keyboard, a touch screen or 
 | Jump | Space | Jump | A |
 | Swing | Hold E | Hold Swing and drag to aim | Hold RT |
 | Dive | Hold Q or Ctrl | Hold Dive | Hold B |
+| Deploy or stow skateboard | X | Board button | X |
+| Aerial trick / grab | Z + direction; hold Z for a grab | Trick button + move stick | Click left stick + direction; hold for a grab |
 | Rope zip | Space in mid-air | Jump in mid-air | A in mid-air |
 | Point launch | Space again as a zip reaches a ledge or roof edge | Jump again as it lands | A again as it lands |
 | Corner swing | Hold E and steer hard with A or D | Hold Swing and flick it sideways | Hold RT and push the stick sideways |
