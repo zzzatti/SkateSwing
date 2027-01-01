@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util'
 import { chromium } from 'playwright-core'
 import worker from '../worker/index.js'
 import { start as island } from '../src/game/routes/manhattan.js'
+import { people as characters } from '../src/player/people/index.js'
 import { leaving } from './leaving.mjs'
 import { stations } from '../src/radio/stations.js'
 
@@ -191,8 +192,9 @@ async function checkDelivery(page,main,responses){
 
 // Each person besides Rook has a script of their own, fetched only when chosen,
 // and so is any script only they share, which the page itself never names.
-const people=existsSync(join(out,'people'))?readdirSync(join(out,'people')).filter(f=>f.endsWith('.bin')).map(f=>f.slice(0,-4)):[]
-const own=assets.filter(path=>people.some(id=>path.startsWith('/assets/'+id+'-')))
+const packs=existsSync(join(out,'people'))?readdirSync(join(out,'people')).filter(f=>f.endsWith('.bin')).map(f=>f.slice(0,-4)):[]
+const deferredPeople=new Set([...packs,...characters.filter(p=>p.look).map(p=>p.id)])
+const own=assets.filter(path=>[...deferredPeople].some(id=>path.startsWith('/assets/'+id+'-')))
 const front=readFileSync(join(build,'index.html'),'utf8')
 const shared=assets.filter(path=>path.endsWith('.js')&&!own.includes(path)&&!front.includes(path)&&
   own.some(f=>readFileSync(join(build,f),'utf8').includes(path.slice('/assets/'.length))))
