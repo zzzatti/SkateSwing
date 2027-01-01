@@ -69,7 +69,11 @@ jobs:
                   break
                 } catch { Start-Sleep -Seconds 1 }
               } else { Start-Sleep -Seconds 1 }
-              if ($server.HasExited) { throw 'Packaged Node server exited before becoming ready.' }
+              if ($server.HasExited) {
+                if (Test-Path $stdout) { Get-Content $stdout }
+                if (Test-Path $stderr) { Get-Content $stderr }
+                throw 'Packaged Node server exited before becoming ready.'
+              }
             }
             if (!$ready) { throw 'Packaged game server did not become ready.' }
             node test/browser.mjs $url --minimal

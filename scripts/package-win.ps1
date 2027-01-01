@@ -20,7 +20,8 @@ if (!$distribution -or !(Test-Path (Join-Path $distribution.FullName 'node.exe')
   throw 'The downloaded Node archive has no Windows x64 runtime.'
 }
 
-New-Item -ItemType Directory -Force -Path (Join-Path $package 'runtime'),(Join-Path $package 'scripts'),(Join-Path $package 'out') | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $package 'runtime'),(Join-Path $package 'scripts'),
+  (Join-Path $package 'out\build') | Out-Null
 Copy-Item -LiteralPath (Join-Path $distribution.FullName 'node.exe') -Destination (Join-Path $package 'runtime\node.exe')
 Copy-Item -LiteralPath (Join-Path $distribution.FullName 'LICENSE') -Destination (Join-Path $package 'runtime\node-LICENSE.txt')
 Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination $package
@@ -28,7 +29,12 @@ Copy-Item -LiteralPath (Join-Path $root 'src') -Destination $package -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'worker') -Destination $package -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'scripts\serve.mjs') -Destination (Join-Path $package 'scripts')
 Copy-Item -LiteralPath (Join-Path $root 'scripts\launch-win.mjs') -Destination (Join-Path $package 'scripts')
-Copy-Item -LiteralPath (Join-Path $output 'build') -Destination (Join-Path $package 'out') -Recurse
+Get-ChildItem -LiteralPath (Join-Path $output 'build') -Force | ForEach-Object {
+  Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $package 'out\build') -Recurse -Force
+}
+if (!(Test-Path (Join-Path $package 'out\build\index.html'))) {
+  throw 'The packaged production index is missing.'
+}
 
 [IO.File]::WriteAllText((Join-Path $package 'package.json'), '{"type":"module"}', [Text.Encoding]::ASCII)
 [IO.File]::WriteAllText((Join-Path $package 'PLAY.bat'), "@echo off`r`ncd /d `"%~dp0`"`r`n`"%~dp0runtime\node.exe`" `"%~dp0scripts\launch-win.mjs`"`r`n", [Text.Encoding]::ASCII)
