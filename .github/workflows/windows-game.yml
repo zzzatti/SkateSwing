@@ -18,12 +18,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Install audio encoder and browser
+      - name: Install audio encoder
         shell: pwsh
         run: |
-          choco install ffmpeg googlechrome -y --no-progress
-          "CHROME=C:\Program Files\Google\Chrome\Application\chrome.exe" >> $env:GITHUB_ENV
+          choco install ffmpeg -y --no-progress
       - run: npm ci
+      - name: Install Chromium
+        run: npx playwright-core install chromium
       - run: npm run pack
       - run: npm run sound
       - run: npm run build
