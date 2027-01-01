@@ -19,6 +19,7 @@ jobs:
         run: |
           git config core.autocrlf false
           git checkout-index --all --force
+          if (git ls-files --eol | Select-String 'w/crlf') { throw 'The Windows checkout contains CRLF files.' }
       - uses: actions/setup-node@v4
         with:
           node-version: 24
