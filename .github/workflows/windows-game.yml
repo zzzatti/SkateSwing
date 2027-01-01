@@ -35,25 +35,6 @@ jobs:
       - run: npm run sound
       - run: npm run build
       - run: npm run test:activity
-      - name: Test production game in Chromium
-        shell: pwsh
-        run: |
-          $server = Start-Process -FilePath "node" -ArgumentList @("scripts/serve.mjs","--build","build","--port","4173") -PassThru -NoNewWindow
-          try {
-            $ready = $false
-            for ($i = 0; $i -lt 30; $i++) {
-              try {
-                Invoke-WebRequest -Uri "http://127.0.0.1:4173/" -TimeoutSec 2 | Out-Null
-                $ready = $true
-                break
-              } catch { Start-Sleep -Seconds 1 }
-            }
-            if (!$ready) { throw "Production server did not start." }
-            node test/browser.mjs http://127.0.0.1:4173/ --minimal
-            if ($LASTEXITCODE -ne 0) { throw "Browser acceptance failed." }
-          } finally {
-            Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
-          }
       - name: Assemble portable Windows ZIP
         shell: pwsh
         run: |
@@ -62,6 +43,40 @@ jobs:
           $download = Join-Path $env:RUNNER_TEMP $name
           Invoke-WebRequest -Uri "https://nodejs.org/dist/$version/$name" -OutFile $download
           ./scripts/package-win.ps1 -NodeArchive $download
+      - name: Test packaged game in Chromium
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP 'SkateSwing-portable'
+          Expand-Archive -LiteralPath 'out/SkateSwing-Windows.zip' -DestinationPath $package -Force
+          $node = Join-Path $package 'runtime\node.exe'
+          $stdout = Join-Path $env:RUNNER_TEMP 'SkateSwing-portable.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'SkateSwing-portable.err'
+          $server = $null
+          try {
+            $server = Start-Process -FilePath $node -ArgumentList @('scripts/launch-win.mjs','--no-browser') `
+              -WorkingDirectory $package -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+            $url = $null
+            $ready = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              if (Test-Path $stdout) {
+                $found = Select-String -Path $stdout -Pattern '^SkateSwing is running at (http://127\.0\.0\.1:\d+/)$' | Select-Object -First 1
+                if ($found) { $url = $found.Matches[0].Groups[1].Value }
+              }
+              if ($url) {
+                try {
+                  Invoke-WebRequest -Uri $url -TimeoutSec 2 | Out-Null
+                  $ready = $true
+                  break
+                } catch { Start-Sleep -Seconds 1 }
+              } else { Start-Sleep -Seconds 1 }
+              if ($server.HasExited) { throw 'Packaged Node server exited before becoming ready.' }
+            }
+            if (!$ready) { throw 'Packaged game server did not become ready.' }
+            node test/browser.mjs $url --minimal
+            if ($LASTEXITCODE -ne 0) { throw 'Packaged browser acceptance failed.' }
+          } finally {
+            if ($server -and !$server.HasExited) { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: SkateSwing-Windows
