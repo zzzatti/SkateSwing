@@ -6,6 +6,7 @@ import {gunzipSync} from 'node:zlib'
 import {execFileSync} from 'node:child_process'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {decodeFar} from '../src/island/format.js'
 import {IDS,LIFTS,CAPPED,CAPS} from '../src/island/corners-data.js'
 import {heightAt,cornerLift,heightCap} from '../src/island/scale.js'
@@ -43,7 +44,7 @@ test('the raised corners are low buildings in the walk-up districts, a band tall
 
 test('the corners are what the tool makes from the island\'s data', () => {
   const out = join(tmpdir(),`corners-${process.pid}.js`)
-  execFileSync(process.execPath,[new URL('../tools/island/corners.mjs',import.meta.url).pathname,'--out',out])
+  execFileSync(process.execPath,[fileURLToPath(new URL('../tools/island/corners.mjs',import.meta.url)),'--out',out])
   assert.equal(readFileSync(out,'utf8'),readFileSync(new URL('../src/island/corners-data.js',import.meta.url),'utf8'))
 })
 
