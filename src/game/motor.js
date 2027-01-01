@@ -12,6 +12,7 @@ import { zipline, ZIP } from './motion/zip.js'
 import { tether } from './motion/tether.js'
 import { stance } from './motion/stance.js'
 import { wallRun } from './motion/wallrun.js'
+import { skateDrive } from './skate.js'
 
 // Bumped whenever a change to the movement would alter a timed run. Each
 // leaderboard row records the version it was set on; boards carry over.
@@ -204,11 +205,11 @@ export function createMotor(ctx) {
     mode('jump')
   }
 
-  function jump(grip,run) {
+  function jump(grip,run,skateboard=false) {
     const x = support?.vx || 0, z = support?.vz || 0
     const speed = Math.hypot(v.x-x,v.z-z)
     const go = flat(intent) > .05
-    const kick = grip ? (run ? 25 : 19) : go ? (run ? 19 : 12.5) : speed
+    const kick = skateboard ? speed : grip ? (run ? 25 : 19) : go ? (run ? 19 : 12.5) : speed
     if (grip || go) {
       const carry = Math.max(speed,kick)
       // During a quick touchdown, continue the arc through the next step.
@@ -220,7 +221,8 @@ export function createMotor(ctx) {
         v.z = z+heading.z*carry
       }
     }
-    const lift = grip ? (run ? 22 : 18) : go ? (run ? 24.5 : 21) : 18.5
+    const lift = skateboard ? (go ? 9.8 : 8) :
+      grip ? (run ? 22 : 18) : go ? (run ? 24.5 : 21) : 18.5
     takeOff(lift+(support?.s?.vy || 0))
   }
 
@@ -369,6 +371,9 @@ export function createMotor(ctx) {
     const driver = support.s?.dynamic && support.s.tag === 'car' ? support : null
     if (driver) follow(dt)
     delta.copy(intent).multiplyScalar(pace(input))
+    const remaining = .35-action.age
+    const skating = !!input.skateboard && (action.mode === 'ground' || action.mode === 'land') && !grip
+    if (skating && (action.move === 'roll' || action.move === 'skid')) action.move = null
     // A dance glide: slide straight back without turning to face it,
     // and stop short of any edge rather than glide off the roof.
     if (input.glide && action.mode === 'ground') {
@@ -380,41 +385,46 @@ export function createMotor(ctx) {
       }
       if (level(.45) && level(.9)) delta.addScaledVector(backward,input.glide)
     }
-    if (action.mode === 'ground' && (input.run || input.grip)) passPier(input,false)
+    if (!skating && action.mode === 'ground' && (input.run || input.grip)) passPier(input,false)
     const rx = v.x-support.vx, rz = v.z-support.vz, pace0 = Math.hypot(rx,rz)
     // Speed the feet cannot use has to go somewhere: a fast landing is
     // rolled out, a quicker one skids, and so does a stop from a sprint.
-    const wanted = pace0 > .1 ? Math.max(0,(delta.x*rx+delta.z*rz)/pace0) : 0
-    delta.x += support.vx-v.x
-    delta.z += support.vz-v.z
-    // Keep the first skid when touching down, then blend into the stride.
-    const remaining = .35-action.age
-    if (landed && !grip && !driver) {
-      const spare = slide-wanted
-      if (slide > ROLL && spare > 6) move('roll')
-      else if (slide > SKID && spare > 5) move('skid')
-    } else if (!action.move && action.mode === 'ground' && !driver && !grip && flat(intent) < .05 &&
-        pace0 > SKID && !input.walk) {
-      slide = pace0
-      move('skid')
+    if (skating) {
+      const next=skateDrive({x:rx,z:rz},heading,input,action.grade,dt)
+      v.x=support.vx+next.x
+      v.z=support.vz+next.z
+    } else {
+      const wanted = pace0 > .1 ? Math.max(0,(delta.x*rx+delta.z*rz)/pace0) : 0
+      delta.x += support.vx-v.x
+      delta.z += support.vz-v.z
+      // Keep the first skid when touching down, then blend into the stride.
+      if (landed && !grip && !driver) {
+        const spare = slide-wanted
+        if (slide > ROLL && spare > 6) move('roll')
+        else if (slide > SKID && spare > 5) move('skid')
+      } else if (!action.move && action.mode === 'ground' && !driver && !grip && flat(intent) < .05 &&
+          pace0 > SKID && !input.walk) {
+        slide = pace0
+        move('skid')
+      }
+      landed = false
+      if (action.move === 'roll' || action.move === 'skid') {
+        if (grip || pace0-wanted < .6 || pace0 < 1) action.move = null
+        else skid(dt,rx,rz,pace0,wanted)
+      }
+      if (action.move) delta.set(0,0,0)
+      else if (action.mode === 'land' && remaining > 0)
+        delta.multiplyScalar(grip ? 0 : Math.min(1,1.4*dt/remaining))
+      else {
+        const braking = (v.x-support.vx)*delta.x+(v.z-support.vz)*delta.z < 0
+        // Keep the response to a turn short at full stride. A fast stop
+        // should still finish within a step of the edge.
+        const drive = input.walk ? 28 : input.run ? 94 : 56
+        const stop = Math.max(44,Math.min(146,8.3*pace0))
+        delta.clampLength(0,dt*(braking ? Math.max(stop,drive) : drive))
+      }
+      v.add(delta)
     }
-    landed = false
-    if (action.move === 'roll' || action.move === 'skid') {
-      if (grip || pace0-wanted < .6 || pace0 < 1) action.move = null
-      else skid(dt,rx,rz,pace0,wanted)
-    }
-    if (action.move) delta.set(0,0,0)
-    else if (action.mode === 'land' && remaining > 0)
-      delta.multiplyScalar(grip ? 0 : Math.min(1,1.4*dt/remaining))
-    else {
-      const braking = (v.x-support.vx)*delta.x+(v.z-support.vz)*delta.z < 0
-      // Keep the response to a turn short at full stride. A fast stop
-      // should still finish within a step of the edge.
-      const drive = input.walk ? 28 : input.run ? 94 : 56
-      const stop = Math.max(44,Math.min(146,8.3*pace0))
-      delta.clampLength(0,dt*(braking ? Math.max(stop,drive) : drive))
-    }
-    v.add(delta)
     v.y = support.s?.vy || 0
     wind(p,v,dt,false,heading)
     const onLedge = support.s?.tag === 'parapet'
@@ -426,7 +436,7 @@ export function createMotor(ctx) {
       support.vz = driver.vz
     }
     const {side:hit,corner} = result
-    const flow = !input.walk && !input.dive && action.mode === 'ground' && support && !support.s?.dynamic
+    const flow = !skating && !input.walk && !input.dive && action.mode === 'ground' && support && !support.s?.dynamic
     // A stride held into a wall at a glance steps up onto it and runs
     // along it. The same wall needs a fresh approach before the next run.
     runner.rest(hit?.s)
@@ -1031,7 +1041,7 @@ export function createMotor(ctx) {
     if (walls.short() && (grip || buffer > 0)) {
       // Over a low ledge, launch in the chosen direction as on foot.
       v.set(0,0,0)
-      jump(grip,input.run)
+      jump(grip,input.run,input.skateboard)
       wallWait = .16
     } else if (walls.short() && intent.dot(action.wall) > .2) {
       v.set(0,Math.min(0,v.y),0)
@@ -1083,7 +1093,7 @@ export function createMotor(ctx) {
 
   function swim(dt,input,grip,cast) {
     if ((buffer > 0 || grip && (cast || action.age >= .18)) && river.launchClear()) {
-      jump(grip,input.run)
+      jump(grip,input.run,input.skateboard)
       v.y = Math.max(v.y,16.3)
       face(v.x,v.z,dt)
       return
@@ -1291,7 +1301,7 @@ export function createMotor(ctx) {
         (ready && (cast || action.mode !== 'land' || action.age >= .10))) {
       const lip = support && (grip || intent.lengthSq() > .1) && canopy.start(heading)
       if (grip && support?.s?.tag === 'prop') passPier(input,true)
-      jump(grip,input.run)
+      jump(grip,input.run,input.skateboard)
       if (lip) v.y = Math.max(v.y,canopy.speed)
     } else if (support && ctx.movers && (p.y < 0 || support.s?.tag === 'bridge' || support.s?.portal)) {
       const s = support.s

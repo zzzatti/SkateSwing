@@ -970,7 +970,8 @@ export function movement({table,root,uniforms,feet,eyes}) {
     frame=beam || root
     const worldTurn=init||!dt ? 0 : wrap(yaw-previousYaw)/dt
     const pivot=traveling && abs(worldTurn)>1.8
-    const active=speed>.135 || pivot
+    const skating=!inAir&&action?.skate?.riding===true
+    const active=!skating&&(speed>.135 || pivot)
     const halted=!init && previousSpeed-speed>3.6
     const drift=root.position.clone().sub(previousRoot)
     // Use the short recovery blend if she turns back off the lip.
@@ -981,7 +982,7 @@ export function movement({table,root,uniforms,feet,eyes}) {
           x:ankle.x-sin(heading)*dz,z:ankle.z-cos(heading)*dz}
       }
     }
-    const levelGround=!init && !landing && !beam && !action?.sample && !action?.grade && !action?.support
+    const levelGround=!skating&&!init && !landing && !beam && !action?.sample && !action?.grade && !action?.support
     // The controller can rise or fall a whole curb on one tick. At a walk
     // lead with the free shoe. At speed let the run carry across it.
     const rise=levelGround && !curb && traveling && active && action?.mode==='ground' &&
@@ -990,6 +991,7 @@ export function movement({table,root,uniforms,feet,eyes}) {
     else if(!stepHeight && rise>.075 && max(previousSpeed,speed)<walkSpeed+.13 && grade.lengthSq()<=.000004)
       curb=stepUp(root,legs,rise,t-dt)
     if(curb && !curb.update(dt,speed))curb=null
+    if(skating)curb=null
     if(!levelGround || curb)stepHeight=0
     else if(rise || stepHeight) {
       if(rise)for(let i=0;i<legs.length;i++)
@@ -1127,6 +1129,7 @@ export function movement({table,root,uniforms,feet,eyes}) {
     const center=V(.051*weight+.006*sin(.98*t)+sway*(.034-.019*run)+steer*(.014+.036*run),
       .923-.024*move-.058*run-.011*dash-bob*(.021+.025*run-.005*dash)+.0029*breath-.011*settle,
       -.025+.025*move-.049*run-.033*dash+.004*sin(phase*2)*move)
+    if(skating)center.y-=.095
     if(beam) {
       center.x+=.36*beam.roll-.026*weight*beam.weight
       center.y-=.033*beam.weight*(1-.69*run)
@@ -1159,7 +1162,14 @@ export function movement({table,root,uniforms,feet,eyes}) {
     const floor=center.y-.021
     for(let i=0;i<legs.length;i++) {
       const leg=legs[i]
-      if(!curb?.crossing) {
+      if(skating) {
+        const side=leg.side*.067,along=leg.side*.145
+        leg.anchor.set(frame.position.x+sin(yaw)*along+cos(yaw)*side,0,
+          frame.position.z+cos(yaw)*along-sin(yaw)*side)
+        leg.yaw=yaw
+        leg.heading=leg.pitch=leg.bend=leg.lift=0
+        leg.adjust=leg.resume=leg.air=null
+      } else if(!curb?.crossing) {
         if(active) {
           if(stride(leg,frame,cycle,step,init) && slide<.23) feet.contact=leg.side
         } else rest(leg,t,init)
@@ -1234,6 +1244,7 @@ export function movement({table,root,uniforms,feet,eyes}) {
     const accent=sin(phase*2-.57)*move
     let pitch=.031+.024*move+.19*run+.186*dash+.103*lean+.018*accent-.021*breath+
       (landing ? (.923-.408*run+.174*impact.folded)*sink : 0)+(.106+.138*move)*(slope?.pitch||0)
+    if(skating)pitch+=.16
     let yawBody=(.103+.099*run+.035*dash)*twist+.074*brace+.197*sight.yaw+.073*steer+
       (landing ? impact.twist*lead*sink : 0)
     let rollBody=.047*weight-.039*sway-(.147+.125*run+.137*dash)*steer*move+.01*sin(1.764*t)+

@@ -1,10 +1,53 @@
 const airborne = mode => mode === 'air' || mode === 'jump' || mode === 'swing'
+const onGround = mode => mode === 'ground' || mode === 'land'
 const tau = Math.PI * 2
 const ease = t => t * t * (3 - 2 * t)
+
+export function skateDrive(velocity,heading,input,grade,dt) {
+  let {x,z}=velocity
+  let speed=Math.hypot(x,z)
+  if(speed<.05) {
+    x=heading.x
+    z=heading.z
+  }
+  const steering=Math.hypot(input.x||0,input.y||0)
+  if(steering>.05) {
+    const target=Math.atan2(heading.x,heading.z)
+    const angle=Math.atan2(x,z)
+    const error=Math.atan2(Math.sin(target-angle),Math.cos(target-angle))
+    const turn=Math.max(-1.05*dt,Math.min(1.05*dt,error))
+    const c=Math.cos(turn),s=Math.sin(turn)
+    ;[x,z]=[x*c+z*s,z*c-x*s]
+  }
+
+  const forward=input.y||0
+  if(forward>.08) {
+    const push=input.run?7.2:3.8
+    speed=Math.min(input.run?19:12.5,speed+push*forward*dt)
+  } else if(forward<-.08) {
+    speed=Math.max(0,speed-12*Math.abs(forward)*dt)
+  } else {
+    speed=Math.max(0,speed-(.45+.035*speed)*dt)
+  }
+
+  if(speed>.0001) {
+    const length=Math.hypot(x,z)||1
+    x=x/length*speed
+    z=z/length*speed
+  } else x=z=0
+
+  const gx=grade?.x||0,gz=grade?.z||0
+  const slope=1+gx*gx+gz*gz
+  x-=23.5*gx/slope*dt
+  z-=23.5*gz/slope*dt
+  return {x,z}
+}
 
 export function createSkate() {
   const state = {
     deployed:false,
+    extension:0,
+    riding:false,
     trick:null,
     progress:0,
     boardAxis:'z',
@@ -30,6 +73,8 @@ export function createSkate() {
 
   function reset() {
     state.deployed = false
+    state.extension = 0
+    state.riding = false
     clearTrick()
   }
 
@@ -48,8 +93,12 @@ export function createSkate() {
       if (state.deployed) {
         state.deployed = false
         clearTrick()
-      } else if (inAir) state.deployed = true
+      } else if (inAir || onGround(action.mode)) state.deployed = true
     }
+
+    const target=state.deployed?1:0
+    state.extension+=Math.sign(target-state.extension)*Math.min(Math.abs(target-state.extension),dt/.32)
+    state.riding=state.deployed&&state.extension>=.98&&onGround(action.mode)
 
     if (!state.deployed) return state
     if (!inAir) {

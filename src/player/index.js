@@ -66,8 +66,7 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
   const root = new T.Group()
   root.name = 'Rook'
   root.add(asset.scene)
-  const board = skateboard()
-  root.add(board.root)
+  const board = skateboard(asset.scene)
   // A person may stand a little taller or shorter: the drawn figure only.
   if (look.height) asset.scene.scale.setScalar(look.height)
   const uniforms = {

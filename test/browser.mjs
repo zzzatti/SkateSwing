@@ -942,6 +942,21 @@ async function desktop(page,responses){
   assert(walking>2.3&&walking<2.8,'C + W should walk')
   assert(normal>2.5*walking&&normal<11,'W should move at normal speed')
   assert(sprint>1.6*normal,'Shift + W should sprint')
+  await press('x')
+  const deployedAt=await page.evaluate(()=>qa.time)
+  await page.waitForFunction(t=>qa.time>=t+.34,deployedAt)
+  const beforeSkate=await eye(page)
+  const skateAt=await page.evaluate(()=>qa.time)
+  await keyboard.down('w')
+  try{
+    await page.waitForFunction(t=>qa.time>=t+.45,skateAt)
+  }finally{await keyboard.up('w')}
+  const afterSkate=await eye(page)
+  const skateDistance=Math.hypot(afterSkate[0]-beforeSkate[0],afterSkate[2]-beforeSkate[2])
+  assert(skateDistance>.12,'Equipped skate did not propel the player ('+skateDistance.toFixed(2)+' m)')
+  await press('x')
+  await back('r')
+  log('Skate deploy and powered ground movement passed',skateDistance.toFixed(2)+' m')
   await press('Space')
   await diveAfterJump(page,home[1],()=>keyboard.down('q'),()=>keyboard.up('q'))
   // V is the same as R.

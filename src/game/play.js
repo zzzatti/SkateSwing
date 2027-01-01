@@ -127,8 +127,8 @@ export function play(ctx,asset,first){
         motor.yaw+=actor.flipDance()
       }
     }
-    motor.step(t,beat,input,lens.yaw,lens.pitch)
     skate.step(input,motor.action,beat)
+    motor.step(t,beat,{...input,skateboard:skate.state.riding},lens.yaw,lens.pitch)
     // A thrown corner swing asks the view to come round with it.
     if(motor.action.swivel)lens.look({dx:motor.action.swivel,locked:look?.locked})
     // Climbing the face of an awning can carry the body well away
