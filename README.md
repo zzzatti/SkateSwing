@@ -85,15 +85,27 @@ The pill at the top right names the course raced now: the city's name on the cit
 
 ## Build it yourself
 
-You need Node 24, npm, FFmpeg with `libmp3lame`, and a browser with hardware-accelerated WebGL 2. To build the character you also need Blender 5.2 and ImageMagick.
+You need Node 24, npm, FFmpeg with `libmp3lame`, and a browser with WebGL 2.
 
 ```sh
 npm ci
 ```
 
-### 1. Get the character model
+### 1. Character
 
-The character model is not included in this repository. It is built from two free models by [Renderpeople](https://renderpeople.com/free-3d-people/), used under their [terms](https://renderpeople.com/general-terms-and-conditions/). Download the FBX archives `rp_carla_rigged_001_FBX.zip` and `rp_nathan_animated_003_walking_FBX.zip` into one directory. The [rig script](scripts/rig.py) transfers the walk onto the rigged model and writes `out/scans/Carla.glb`, which the game uses:
+The default build creates a small, original 3D prototype and its named rig in
+[`scripts/prototype.mjs`](scripts/prototype.mjs). The existing player code
+continues to build its clothes, hair and shoes on that rig; swinging, movement
+and skateboard physics are unchanged. No model download is needed.
+
+If `out/scans/Carla.glb` is present, `npm run pack` uses it instead. That
+optional model is built from two Renderpeople FBX archives under their
+[terms](https://renderpeople.com/general-terms-and-conditions/), and requires
+Blender 5.2 and ImageMagick:
+
+[Renderpeople's free models](https://renderpeople.com/free-3d-people/) are
+optional; the [rig script](scripts/rig.py) transfers the walk and writes
+`out/scans/Carla.glb`:
 
 ```sh
 ARCHIVES=/path/to/the/zips
@@ -114,15 +126,24 @@ for f in scripts/people/*.json; do
 done
 ```
 
+The other people in the Character panel are optional too. They require MPFB 2,
+and Kai also uses the [ICT Face Model](https://github.com/ICT-VGL/ICT-FaceKit).
+Without their separately supplied source assets, the game runs with the
+prototype player alone.
+
 ### 2. Pack, record and run
 
 ```sh
-npm run pack    # out/pack.bin: paintings, compressed mesh, color map and walk; out/people/
+npm run pack    # uses Carla.glb if present, otherwise the built-in prototype
 npm run sound   # out/sound/crossings.mp3, the city's sounds (takes about a minute)
-npm run dev     # builds out/build and serves it through the Worker
+npm run build   # production site in out/build
+npm run preview # serves it through the local Worker
 ```
 
-Open <http://127.0.0.1:4173/>. After code changes, run `npm run build` again, or `npm run preview` to serve the existing build. Repack after changing the rig or a painting.
+Open <http://127.0.0.1:4173/>. The audio is synthesized from the checked-in
+JavaScript sources; `npm run sound` only needs FFmpeg's `libmp3lame` encoder.
+After code changes, run `npm run build` again, or `npm run preview` to serve
+the existing build. Repack after changing the rig or a painting.
 
 ### Add a painted prop
 

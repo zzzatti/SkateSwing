@@ -1,13 +1,14 @@
 // Assemble the scene pack: the sky and mural paintings plus the player's
-// compressed mesh, color map and walk, in a single binary resource. Each
+// compressed mesh and color map in a single binary resource. Each
 // other person (out/scans/people/<id>.glb) gets a pack of their own, read
 // only when that person is chosen.
-import {writeFile,mkdir,readdir,rm} from 'node:fs/promises'
+import {access,writeFile,mkdir,readdir,rm} from 'node:fs/promises'
 import {NodeIO,Logger} from '@gltf-transform/core'
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions'
 import {dedup,meshopt,prune,resample} from '@gltf-transform/functions'
 import {MeshoptEncoder,MeshoptDecoder} from 'meshoptimizer'
 import sharp from 'sharp'
+import {prototype} from './prototype.mjs'
 
 await Promise.all([MeshoptEncoder.ready,MeshoptDecoder.ready])
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS)
@@ -32,21 +33,27 @@ function split(bytes){
 }
 
 async function pack(){
-  // Only the hands and denim sample the scan's color. Tailoring supplies
-  // its own normals. Keep the full-resolution model untouched.
-  const doc=await io.read('out/scans/Carla.glb').catch(()=>{
-    throw Error('Missing out/scans/Carla.glb. See "Get the character model" in README.md.')
-  })
+  // Keep the licensed scan as an optional override. A small, in-repo skinned
+  // character supplies the same rig contract when that source is unavailable.
+  let hasOriginal=true
+  try { await access('out/scans/Carla.glb') }
+  catch(error) {
+    if(error.code==='ENOENT')hasOriginal=false
+    else throw error
+  }
+  const fallback=!hasOriginal
+  const doc=fallback?await io.readBinary(await prototype()):await io.read('out/scans/Carla.glb')
   const [material]=doc.getRoot().listMaterials()
   material.setNormalTexture(null)
   const color=material.getBaseColorTexture()
-  const jpeg=await sharp(color.getImage()).resize(2048,2048)
-    .jpeg({quality:95,mozjpeg:true,chromaSubsampling:'4:4:4'}).toBuffer()
+  const image=sharp(color.getImage())
+  if(!fallback)image.resize(2048,2048)
+  const jpeg=await image.jpeg({quality:95,mozjpeg:true,chromaSubsampling:'4:4:4'}).toBuffer()
   color.setImage(jpeg).setMimeType('image/jpeg')
   const {descriptor,bytes}=split(await encode(doc))
-  if(descriptor.meshes.length!==1||!descriptor.nodes.some(n=>n.name==='Carla'&&n.mesh===0)||
+  if(descriptor.meshes.length!==1||!descriptor.nodes.some(n=>n.name===(fallback?'SkateSwingPrototypeMesh':'Carla')&&n.mesh===0)||
     descriptor.images.length!==1||descriptor.materials[0].normalTexture||
-    !descriptor.animations.some(a=>a.name==='Walk')||
+    (!fallback&&!descriptor.animations.some(a=>a.name==='Walk'))||
     !descriptor.extensionsRequired.includes('EXT_meshopt_compression'))throw Error('Unexpected player rig')
   const paintings=[],images=[]
   async function add(name,path){
@@ -66,12 +73,13 @@ async function pack(){
   await mkdir('out',{recursive:true})
   await writeFile('out/pack.bin',pack)
   console.log('Scene',Math.round(pack.length/1024)+' KiB')
+  return fallback
 }
 
 // A person: their mesh, skin weights and small color map on the player's
 // skeleton. No paintings and no walk: those stay in the scene pack.
-async function people(){
-  const names=(await readdir('out/scans/people').catch(()=>[])).filter(f=>/^[a-z]+\.glb$/.test(f)).sort()
+async function people(include){
+  const names=include?(await readdir('out/scans/people').catch(()=>[])).filter(f=>/^[a-z]+\.glb$/.test(f)).sort():[]
   await rm('out/people',{recursive:true,force:true})
   await mkdir('out/people',{recursive:true})
   for(const file of names){
@@ -90,5 +98,5 @@ async function people(){
   }
 }
 
-await pack()
-await people()
+const fallback=await pack()
+await people(!fallback)
