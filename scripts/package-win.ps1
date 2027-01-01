@@ -21,10 +21,11 @@ if (!$distribution -or !(Test-Path (Join-Path $distribution.FullName 'node.exe')
 }
 
 New-Item -ItemType Directory -Force -Path (Join-Path $package 'runtime'),(Join-Path $package 'scripts'),
-  (Join-Path $package 'out\build') | Out-Null
+  (Join-Path $package 'out\build'),(Join-Path $package 'node_modules') | Out-Null
 Copy-Item -LiteralPath (Join-Path $distribution.FullName 'node.exe') -Destination (Join-Path $package 'runtime\node.exe')
 Copy-Item -LiteralPath (Join-Path $distribution.FullName 'LICENSE') -Destination (Join-Path $package 'runtime\node-LICENSE.txt')
 Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination $package
+Copy-Item -LiteralPath (Join-Path $root 'node_modules\three') -Destination (Join-Path $package 'node_modules\three') -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'src') -Destination $package -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'worker') -Destination $package -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'scripts\serve.mjs') -Destination (Join-Path $package 'scripts')
